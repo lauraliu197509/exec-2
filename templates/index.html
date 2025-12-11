@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel数据脱敏工具</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+        .container {
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .file-input {
+            padding: 10px;
+            border: 2px dashed #ccc;
+            border-radius: 4px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        .file-input:hover {
+            border-color: #007bff;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        button {
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .file-info {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Excel数据脱敏工具</h1>
+        <form action="/upload" method="post" enctype="multipart/form-data">
+            <div class="file-input" onclick="document.getElementById('fileInput').click()">
+                <p>点击选择或拖拽Excel文件到此处</p>
+                <input type="file" id="fileInput" name="file" accept=".xlsx" onchange="updateFileInfo(this)">
+                <div class="file-info" id="fileInfo">未选择文件</div>
+            </div>
+            <button type="submit">上传文件</button>
+        </form>
+    </div>
+    <script>
+        function updateFileInfo(input) {
+            const fileInfo = document.getElementById('fileInfo');
+            if (input.files.length > 0) {
+                fileInfo.textContent = `已选择文件: ${input.files[0].name}`;
+            } else {
+                fileInfo.textContent = '未选择文件';
+            }
+        }
+        
+        // 支持拖拽上传
+        const fileInput = document.querySelector('.file-input');
+        
+        fileInput.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileInput.style.borderColor = '#007bff';
+        });
+        
+        fileInput.addEventListener('dragleave', () => {
+            fileInput.style.borderColor = '#ccc';
+        });
+        
+        fileInput.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileInput.style.borderColor = '#ccc';
+            if (e.dataTransfer.files.length > 0) {
+                document.getElementById('fileInput').files = e.dataTransfer.files;
+                updateFileInfo(document.getElementById('fileInput'));
+            }
+        });
+    </script>
+</body>
+</html>

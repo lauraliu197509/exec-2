@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel数据脱敏工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 0;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: #2c3e50;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 16px;
+        }
+        
+        .section {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        h2 {
+            color: #34495e;
+            font-size: 20px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        
+        /* 文件上传区域 */
+        .upload-area {
+            border: 2px dashed #bdc3c7;
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area:hover {
+            border-color: #3498db;
+            background-color: #f8f9fa;
+        }
+        
+        .upload-area.dragover {
+            border-color: #2ecc71;
+            background-color: #e8f5e9;
+        }
+        
+        .upload-area input[type="file"] {
+            display: none;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            color: #bdc3c7;
+            margin-bottom: 15px;
+        }
+        
+        .upload-text {
+            font-size: 18px;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+        
+        .upload-hint {
+            font-size: 14px;
+            color: #95a5a6;
+        }
+        
+        /* 上传框文件名显示 */
+        .upload-filename {
+            display: block;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #1976d2;
+            font-weight: bold;
+        }
+
+        /* 表头选项样式 */
+        .header-option {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            margin-right: 8px;
+            transform: scale(1.1);
+        }
+        
+        /* 字段选择区域 */
+        .fields-section {
+            display: none;
+        }
+        
+        .fields-section.show {
+            display: block;
+        }
+        
+        .select-all {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .select-all input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .select-all label {
+            cursor: pointer;
+            font-weight: bold;
+            color: #34495e;
+        }
+        
+        .fields-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ecf0f1;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .field-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #ecf0f1;
+            transition: background-color 0.2s ease;
+        }
+        
+        .field-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .field-item:last-child {
+            border-bottom: none;
+        }
+        
+        .field-checkbox {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            margin-right: 15px;
+        }
+        
+        .field-name {
+            flex: 1;
+            font-weight: 500;
+            color: #34495e;
+        }
+        
+        .field-type {
+            padding: 8px 12px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            background-color: #fff;
+            cursor: pointer;
+            min-width: 120px;
+        }
+        
+        /* 脱敏规则说明 */
+        .rules {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .rules h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: #34495e;
+        }
+        
+        .rules ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .rules li {
+            padding: 5px 0;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+        }
+        
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-success {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+        
+        .btn-secondary {
+            background-color: #95a5a6;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #7f8c8d;
+        }
+        
+        .btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .section {
+                padding: 20px;
+            }
+            
+            .field-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .btn {
+                display: block;
+                width: 100%;
+                margin-right: 0;
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Excel数据脱敏工具</h1>
+            <p class="subtitle">⚠️ 脱敏为不可逆操作。请确保已备份原始文件，本工具不会保留任何敏感数据。</p>
+        </header>
+        
+        <div class="section upload-section">
+            <h2>上传Excel文件</h2>
+            
+            <!-- 文件上传区域 -->
+            <div class="upload-area" id="uploadArea">
+                <input type="file" id="fileInput" accept=".xlsx,.xls">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text" id="uploadText">点击选择或拖拽Excel文件到此处</div>
+                <span class="upload-filename" id="uploadFilename"></span>
+                <div class="upload-hint">支持 .xlsx 和 .xls 格式</div>
+            </div>
+            <div class="header-option">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="isHeader" checked>
+                    <span>第一行是表头字段</span>
+                </label>
+            </div>
+        </div>
+        
+        <!-- 字段选择区域 -->
+        <div class="section fields-section" id="fieldsSection">
+            <h2>选择脱敏字段</h2>
+            
+            <div class="rules">
+                <h3>脱敏规则说明：</h3>
+                <ul>
+                    <li>📝 <strong>字符串</strong>：保留前2位和后2位，如：ab***yz</li>
+                    <li>👤 <strong>姓名</strong>：保留姓，名用*代替，如：张**</li>
+                    <li>📞 <strong>手机号</strong>：保留前3位和后4位，如：138****1234</li>
+                    <li>🆔 <strong>身份证号</strong>：保留前6位和后4位，如：110101********1234</li>
+                    <li>📧 <strong>邮箱</strong>：保留前2位和域名，如：ab***@example.com</li>
+                    <li>💰 <strong>数字/金额</strong>：乘以一个0-100之间的随机数，保留2位小数</li>
+                </ul>
+            </div>
+            
+            <!-- 全选 -->
+            <div class="select-all">
+                <input type="checkbox" id="selectAll">
+                <label for="selectAll">全选</label>
+            </div>
+            
+            <!-- 字段列表 -->
+            <div class="fields-list" id="fieldsList">
+                <!-- 字段将通过JavaScript动态生成 -->
+            </div>
+            
+            <!-- 操作按钮 -->
+            <div>
+                <button class="btn btn-success" id="desensitizeBtn">开始脱敏</button>
+                <button class="btn btn-primary" id="downloadBtn" disabled style="display: none;">下载脱敏文件</button>
+                <button class="btn btn-secondary" id="resetBtn">重新选择</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 全局变量
+        let workbook = null;
+        let worksheet = null;
+        let headers = [];
+        let data = [];
+        let desensitizedData = null;
+        let currentFileName = '';
+        let randomFactor = 1; // 数字脱敏的随机因子
+        
+        // 脱敏处理函数
+        function maskData(value, type, randomFactor) {
+            if (!value || value === '') {
+                return value;
+            }
+            
+            switch (type) {
+                case 'name':
+                    // 姓名脱敏：保留姓，名用*代替
+                    const nameStr = String(value);
+                    return nameStr.length > 1 ? nameStr[0] + '*'.repeat(nameStr.length - 1) : nameStr;
+                    
+                case 'phone':
+                    // 手机号脱敏：保留前3位和后4位
+                    const phoneStr = String(value);
+                    return phoneStr.length >= 7 ? phoneStr.slice(0, 3) + '*'.repeat(phoneStr.length - 7) + phoneStr.slice(-4) : phoneStr;
+                    
+                case 'idcard':
+                    // 身份证号脱敏：保留前6位和后4位
+                    const idcardStr = String(value);
+                    return idcardStr.length >= 10 ? idcardStr.slice(0, 6) + '*'.repeat(idcardStr.length - 10) + idcardStr.slice(-4) : idcardStr;
+                    
+                case 'email':
+                    // 邮箱脱敏：保留前2位和域名
+                    const emailStr = String(value);
+                    const emailParts = emailStr.split('@');
+                    if (emailParts.length === 2) {
+                        const username = emailParts[0];
+                        const domain = emailParts[1];
+                        return username.length > 2 ? username.slice(0, 2) + '*'.repeat(username.length - 2) + '@' + domain : emailStr;
+                    }
+                    return emailStr;
+                    
+                case 'number':
+                    // 数字/金额脱敏：乘以随机数
+                    const num = Number(value);
+                    if (!isNaN(num)) {
+                        const result = num * randomFactor;
+                        return Number(result.toFixed(2)); // 保留2位小数
+                    }
+                    return value;
+                    
+                case 'string':
+                default:
+                    // 默认字符串脱敏：保留前2位和后2位
+                    const str = String(value);
+                    return str.length <= 4 ? '*'.repeat(str.length) : str.slice(0, 2) + '*'.repeat(str.length - 4) + str.slice(-2);
+            }
+        }
+        
+        // 读取Excel文件
+        function readExcelFile(file) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const fileData = new Uint8Array(e.target.result);
+                workbook = XLSX.read(fileData, { type: 'array' });
+                
+                // 获取第一个工作表
+                const sheetName = workbook.SheetNames[0];
+                worksheet = workbook.Sheets[sheetName];
+                
+                // 转换为JSON格式，使用raw:true保留原始值，避免日期转换
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: true });
+                
+                if (jsonData.length > 0) {
+                const isHeader = document.getElementById('isHeader').checked;
+                if (isHeader) {
+                    headers = jsonData[0];
+                    data = jsonData.slice(1);
+                } else {
+                    // 生成默认表头
+                    const numCols = jsonData[0] ? jsonData[0].length : 0;
+                    headers = Array.from({ length: numCols }, (_, i) => `字段${i + 1}`);
+                    data = jsonData; // 所有行都是数据
+                }
+                currentFileName = file.name;
+                    
+                    // 在上传框内显示文件名
+                    document.getElementById('uploadText').textContent = '已选择文件：';
+                    document.getElementById('uploadFilename').textContent = file.name;
+                    
+                    // 生成字段选择界面
+                    generateFieldsList();
+                    
+                    // 显示字段选择区域
+                    document.getElementById('fieldsSection').classList.add('show');
+                } else {
+                    alert('Excel文件为空');
+                }
+            };
+            
+            reader.onerror = function() {
+                alert('读取文件失败');
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+        
+        // 生成字段选择列表
+        function generateFieldsList() {
+            const fieldsList = document.getElementById('fieldsList');
+            fieldsList.innerHTML = '';
+            
+            headers.forEach((header, index) => {
+                const fieldItem = document.createElement('div');
+                fieldItem.className = 'field-item';
+                
+                fieldItem.innerHTML = `
+                    <input type="checkbox" class="field-checkbox" data-index="${index}" id="field-${index}">
+                    <label class="field-name" for="field-${index}">${header || `字段${index + 1}`}</label>
+                    <select class="field-type" data-index="${index}">
+                        <option value="string">字符串</option>
+                        <option value="name">姓名</option>
+                        <option value="phone">手机号</option>
+                        <option value="idcard">身份证号</option>
+                        <option value="email">邮箱</option>
+                        <option value="number">数字/金额</option>
+                    </select>
+                `;
+                
+                fieldsList.appendChild(fieldItem);
+                
+                // 根据字段名自动选择脱敏类型
+                const fieldType = document.querySelector(`.field-type[data-index="${index}"]`);
+                const headerLower = String(header).toLowerCase();
+                
+                if (headerLower.includes('name') || headerLower.includes('姓名') || headerLower.includes('用户名')) {
+                    fieldType.value = 'name';
+                } else if (headerLower.includes('phone') || headerLower.includes('mobile') || headerLower.includes('电话') || headerLower.includes('手机')) {
+                    fieldType.value = 'phone';
+                } else if (headerLower.includes('id') || headerLower.includes('身份证') || headerLower.includes('证件号')) {
+                    fieldType.value = 'idcard';
+                } else if (headerLower.includes('email') || headerLower.includes('mail') || headerLower.includes('邮箱')) {
+                    fieldType.value = 'email';
+                } else if (headerLower.includes('number') || headerLower.includes('数字') || headerLower.includes('金额') || headerLower.includes('price') || headerLower.includes('amount')) {
+                    fieldType.value = 'number';
+                }
+            });
+        }
+        
+        // 脱敏处理
+        function desensitizeData() {
+            const selectedFields = [];
+            const fieldTypes = {};
+            
+            // 收集选择的字段和类型
+            document.querySelectorAll('.field-checkbox').forEach(checkbox => {
+                if (checkbox.checked) {
+                    const index = parseInt(checkbox.dataset.index);
+                    selectedFields.push(index);
+                    
+                    const typeSelect = document.querySelector(`.field-type[data-index="${index}"]`);
+                    fieldTypes[index] = typeSelect.value;
+                }
+            });
+            
+            if (selectedFields.length === 0) {
+                alert('请至少选择一个需要脱敏的字段');
+                return;
+            }
+            
+            // 生成数字脱敏的随机因子 (0-100之间的非整数随机数)
+            randomFactor = Math.random() * 100;
+            randomFactor = Number(randomFactor.toFixed(2)); // 保留两位小数
+            
+            // 复制数据以避免修改原始数据
+            desensitizedData = JSON.parse(JSON.stringify(data));
+            
+            // 脱敏处理
+            desensitizedData.forEach(row => {
+                selectedFields.forEach(fieldIndex => {
+                    if (row[fieldIndex] !== undefined && row[fieldIndex] !== null) {
+                        const type = fieldTypes[fieldIndex];
+                        row[fieldIndex] = maskData(row[fieldIndex], type, randomFactor);
+                    }
+                });
+            });
+            
+            // 显示下载按钮
+            document.getElementById('downloadBtn').disabled = false;
+            document.getElementById('downloadBtn').style.display = 'inline-block';
+            
+            alert('脱敏处理完成，请点击"下载脱敏文件"按钮获取结果');
+        }
+        
+        // 生成Excel文件
+        function generateExcel() {
+            if (!desensitizedData) {
+                alert('请先进行脱敏处理');
+                return;
+            }
+            
+            // 创建新的工作表数据（包含表头）
+            const newData = [headers].concat(desensitizedData);
+            
+            // 创建工作表，并确保日期格式正确保留
+            const newWorksheet = XLSX.utils.aoa_to_sheet(newData);
+            
+            // 创建工作簿
+            const newWorkbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(newWorkbook, newWorksheet, 'Sheet1');
+            
+            // 获取原始文件名
+            const fileNameWithoutExt = currentFileName.replace(/\.(xlsx|xls)$/i, '');
+            const newFileName = `${fileNameWithoutExt}_已脱敏.xlsx`;
+            
+            // 生成Excel文件内容
+            const excelData = XLSX.write(newWorkbook, { 
+                type: 'array', 
+                bookType: 'xlsx',
+                cellDates: true, // 确保日期被正确处理
+                cellStyles: true
+            });
+            
+            // 创建Blob对象
+            const blob = new Blob([excelData], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            
+            // 创建下载链接
+            const url = URL.createObjectURL(blob);
+            
+            // 创建文件保存对话框
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = newFileName;
+            
+            // 触发点击事件，会弹出浏览器的下载对话框让用户选择保存位置
+            document.body.appendChild(a);
+            a.click();
+            
+            // 清理
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        
+        // 重置功能
+        function reset() {
+            document.getElementById('fileInput').value = '';
+            document.getElementById('uploadText').textContent = '点击选择或拖拽Excel文件到此处';
+            document.getElementById('uploadFilename').textContent = '';
+            document.getElementById('isHeader').checked = true; // 重置表头选项为默认值
+            document.getElementById('fieldsSection').classList.remove('show');
+            document.getElementById('downloadBtn').disabled = true;
+            document.getElementById('downloadBtn').style.display = 'none';
+            workbook = null;
+            worksheet = null;
+            headers = [];
+            data = [];
+            desensitizedData = null;
+            currentFileName = '';
+            randomFactor = 1;
+        }
+        
+        // 事件监听
+        document.addEventListener('DOMContentLoaded', function() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            const desensitizeBtn = document.getElementById('desensitizeBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const selectAll = document.getElementById('selectAll');
+            
+            // 点击上传区域
+            uploadArea.addEventListener('click', function() {
+                fileInput.click();
+            });
+            
+            // 文件选择
+            fileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    readExcelFile(file);
+                }
+            });
+            
+            // 拖拽上传
+            uploadArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+            
+            uploadArea.addEventListener('dragleave', function() {
+                uploadArea.classList.remove('dragover');
+            });
+            
+            uploadArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                
+                const file = e.dataTransfer.files[0];
+                if (file) {
+                    readExcelFile(file);
+                }
+            });
+            
+            // 开始脱敏
+            desensitizeBtn.addEventListener('click', desensitizeData);
+            
+            // 下载脱敏文件
+            document.getElementById('downloadBtn').addEventListener('click', generateExcel);
+            
+            // 重置
+            resetBtn.addEventListener('click', reset);
+            
+            // 全选/取消全选
+            selectAll.addEventListener('change', function() {
+                const checkboxes = document.querySelectorAll('.field-checkbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                });
+            });
+        });
+    </script>
+</body>
+</html>

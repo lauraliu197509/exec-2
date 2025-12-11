@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选择脱敏字段</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+        .container {
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .file-name {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .column-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border: 1px solid #eee;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        .column-row:hover {
+            background-color: #f9f9f9;
+        }
+        .column-checkbox {
+            width: 20px;
+            height: 20px;
+        }
+        .column-name {
+            font-weight: bold;
+            flex: 1;
+        }
+        .column-type {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            min-width: 120px;
+        }
+        .actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        .desensitize-btn {
+            background-color: #28a745;
+            color: white;
+        }
+        .desensitize-btn:hover {
+            background-color: #218838;
+        }
+        .back-btn {
+            background-color: #6c757d;
+            color: white;
+        }
+        .back-btn:hover {
+            background-color: #5a6268;
+        }
+        .select-all {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border-bottom: 2px solid #eee;
+            margin-bottom: 10px;
+        }
+        .select-all-checkbox {
+            width: 20px;
+            height: 20px;
+        }
+        .select-all-label {
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .info-box {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>选择需要脱敏的字段</h1>
+        <div class="file-name">文件: {{ filename }}</div>
+        <div class="info-box">
+            <p>请选择需要脱敏的字段，并为每个字段选择合适的脱敏类型：</p>
+            <ul>
+                <li><strong>姓名</strong>：保留姓，名用*代替</li>
+                <li><strong>手机号</strong>：保留前3位和后4位</li>
+                <li><strong>身份证号</strong>：保留前6位和后4位</li>
+                <li><strong>邮箱</strong>：保留前2位和域名</li>
+                <li><strong>字符串</strong>：默认脱敏方式，保留前2位和后2位</li>
+            </ul>
+        </div>
+        <form action="/desensitize" method="post">
+            <input type="hidden" name="filename" value="{{ filename }}">
+            <div class="select-all">
+                <input type="checkbox" id="selectAll" class="select-all-checkbox">
+                <label for="selectAll" class="select-all-label">全选</label>
+            </div>
+            {% for header in headers %}
+            <div class="column-row">
+                <input type="checkbox" name="columns" value="{{ header }}" class="column-checkbox">
+                <span class="column-name">{{ header }}</span>
+                <select name="type_{{ header }}" class="column-type">
+                    <option value="string">字符串</option>
+                    <option value="name">姓名</option>
+                    <option value="phone">手机号</option>
+                    <option value="idcard">身份证号</option>
+                    <option value="email">邮箱</option>
+                </select>
+            </div>
+            {% endfor %}
+            <div class="actions">
+                <button type="submit" class="desensitize-btn">开始脱敏</button>
+                <a href="/" class="back-btn" style="text-decoration: none;">
+                    <button type="button" class="back-btn">返回</button>
+                </a>
+            </div>
+        </form>
+    </div>
+    <script>
+        // 全选/取消全选功能
+        document.getElementById('selectAll').addEventListener('change', function() {
+            const checkboxes = document.querySelectorAll('.column-checkbox');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+        });
+        
+        // 自动检测字段类型
+        document.addEventListener('DOMContentLoaded', function() {
+            const columnNames = {% for header in headers %}'{{ header }}', {% endfor %};
+            const columnRows = document.querySelectorAll('.column-row');
+            
+            columnRows.forEach((row, index) => {
+                const columnName = columnNames[index];
+                const selectElement = row.querySelector('.column-type');
+                
+                // 根据字段名自动选择脱敏类型
+                const lowerName = columnName.toLowerCase();
+                if (lowerName.includes('name') || lowerName.includes('姓名') || lowerName.includes('用户名')) {
+                    selectElement.value = 'name';
+                } else if (lowerName.includes('phone') || lowerName.includes('mobile') || lowerName.includes('电话') || lowerName.includes('手机')) {
+                    selectElement.value = 'phone';
+                } else if (lowerName.includes('id') || lowerName.includes('身份证') || lowerName.includes('证件号')) {
+                    selectElement.value = 'idcard';
+                } else if (lowerName.includes('email') || lowerName.includes('mail') || lowerName.includes('邮箱')) {
+                    selectElement.value = 'email';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
