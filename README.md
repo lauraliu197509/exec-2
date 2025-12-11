@@ -28,6 +28,7 @@ Excel数据脱敏工具/
 ├── app.py              # Flask应用主文件
 ├── requirements.txt    # 依赖配置文件
 ├── install_deps.py     # 依赖安装脚本
+├── vercel.json         # Vercel部署配置文件
 ├── templates/          # 前端模板
 │   ├── index.html      # 上传页面
 │   └── select_columns.html  # 字段选择页面
@@ -36,7 +37,9 @@ Excel数据脱敏工具/
 
 ## 安装和运行
 
-### 安装依赖
+### 本地运行
+
+#### 安装依赖
 
 1. 确保已安装Python 3.6及以上版本
 2. 运行以下命令安装依赖：
@@ -51,7 +54,7 @@ pip install -r requirements.txt
 python install_deps.py
 ```
 
-### 启动应用
+#### 启动应用
 
 ```bash
 python app.py
@@ -60,6 +63,34 @@ python app.py
 应用将在 `http://0.0.0.0:5000` 启动，可以通过以下方式访问：
 - 本机访问：`http://localhost:5000`
 - 局域网访问：`http://[本机IP地址]:5000`
+
+### Vercel部署
+
+#### 前提条件
+
+1. 已将代码推送到GitHub仓库
+2. 已注册Vercel账号
+
+#### 部署步骤
+
+1. 登录Vercel控制台：https://vercel.com/dashboard
+2. 点击"New Project"按钮
+3. 选择"Import Git Repository"
+4. 选择你的GitHub仓库
+5. Vercel会自动检测项目配置，确保：
+   - Framework Preset选择"Other"
+   - Build Command留空
+   - Output Directory留空
+6. 点击"Deploy"按钮，等待部署完成
+7. 部署成功后，Vercel会提供一个访问URL
+
+#### Vercel部署注意事项
+
+1. Vercel使用无服务器函数运行应用，每次请求都会创建新的环境
+2. 上传的文件存储在`/tmp`目录中，临时存储，不建议长期保存
+3. 每个无服务器函数有执行时间限制（约10秒），过大的文件可能处理超时
+4. 建议处理不超过10MB的Excel文件
+5. 部署后，应用将通过HTTPS协议访问，更加安全
 
 ## 使用方法
 

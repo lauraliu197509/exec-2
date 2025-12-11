@@ -4,12 +4,14 @@ import openpyxl
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
-app.config['UPLOAD_FOLDER'] = 'uploads'
+
+# 配置上传文件夹 - Vercel使用/tmp作为临时存储
+app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER', '/tmp/uploads' if os.environ.get('VERCEL') else 'uploads')
 app.config['ALLOWED_EXTENSIONS'] = {'xlsx'}
 
 # 创建上传文件夹
 if not os.path.exists(app.config['UPLOAD_FOLDER']):
-    os.makedirs(app.config['UPLOAD_FOLDER'])
+    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 # 检查文件扩展名是否允许
 def allowed_file(filename):
@@ -122,5 +124,8 @@ def desensitize_file():
 def download_file(filename):
     return send_file(os.path.join(app.config['UPLOAD_FOLDER'], filename), as_attachment=True)
 
+# Vercel需要的应用入口
+# 如果是本地运行，使用5000端口；如果是Vercel，使用环境变量PORT
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    port = int(os.environ.get('PORT', 5000))
+    app.run(host='0.0.0.0', port=port, debug=os.environ.get('FLASK_ENV') != 'production')
